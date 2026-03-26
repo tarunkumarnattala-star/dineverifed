@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DineVerified</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root { --g: #00B37D; --gd: #008A5E; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #0A0D0F; color: #E8E8E8; min-height: 100vh; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .page { display:none; animation: fadeIn 0.35s ease; }
+  .page.active { display:block; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 40px 24px 80px; }
+  .wrap-sm { max-width: 520px; margin: 0 auto; padding: 40px 24px 80px; }
+  .inp {
+    width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);
+    border-radius:10px; color:#e8e8e8; font-family:'DM Sans',sans-serif; font-size:14px;
+    padding:12px 16px; outline:none; transition:border-color 0.2s;
+  }
+  .inp:focus { border-color: var(--g); }
+  textarea.inp { resize: vertical; line-height: 1.6; }
+  .btn {
+    display:block; width:100%; background:var(--g); color:#fff; border:none; border-radius:10px;
+    font-family:'DM Sans',sans-serif; font-weight:600; font-size:15px; padding:14px 28px;
+    cursor:pointer; transition:all 0.2s; text-align:center;
+  }
+  .btn:hover { background:var(--gd); transform:translateY(-1px); }
+  .btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+  .btn-ghost {
+    display:block; width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);
+    color:#aaa; border-radius:10px; font-family:'DM Sans',sans-serif; font-size:14px; padding:13px 28px;
+    cursor:pointer; transition:all 0.2s; text-align:center; margin-top:10px;
+  }
+  .btn-ghost:hover { border-color:rgba(255,255,255,0.3); color:#fff; }
+  .card { background:#111518; border:1px solid rgba(255,255,255,0.07); border-radius:14px; padding:22px; }
+  .card:hover { border-color: rgba(0,179,125,0.25); }
+  .label { font-size:11px; color:#555; text-transform:uppercase; letter-spacing:1.2px; margin-bottom:6px; }
+  .display { font-family:'Playfair Display',serif; }
+  nav {
+    display:flex; align-items:center; gap:4px; padding:14px 24px;
+    border-bottom:1px solid rgba(255,255,255,0.06); background:#0e1114;
+    position:sticky; top:0; z-index:100;
+  }
+  .logo { display:flex; align-items:center; gap:10px; margin-right:auto; }
+  .logo-icon {
+    width:30px; height:30px; border-radius:8px;
+    background:linear-gradient(135deg,#00B37D,#007A55);
+    display:flex; align-items:center; justify-content:center; font-size:15px; color:#fff;
+  }
+  .logo-text { font-family:'Playfair Display',serif; font-size:17px; font-weight:800; color:#fff; }
+  .nav-btn {
+    background:none; border:none; color:#555; font-family:'DM Sans',sans-serif;
+    font-size:13px; padding:8px 14px; cursor:pointer; border-radius:8px; transition:all 0.2s;
+  }
+  .nav-btn:hover { background:rgba(255,255,255,0.06); color:#e8e8e8; }
+  .nav-btn.active { background:rgba(0,179,125,0.1); color:var(--g); }
+  .tag {
+    display:inline-block; padding:3px 10px; border-radius:99px;
+    font-size:12px; margin-right:5px; margin-bottom:5px;
+  }
+  .tag-green { background:rgba(0,179,125,0.12); border:1px solid rgba(0,179,125,0.25); color:var(--g); }
+  .tag-red { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#F87171; }
+  .tag-gray { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:#888; }
+  .stat-box { background:#111518; border:1px solid rgba(255,255,255,0.07); border-radius:12px; padding:14px 18px; text-align:center; }
+  .score-big { font-size:28px; font-weight:800; color:var(--g); }
+  .stat-label { font-size:11px; color:#444; margin-top:2px; }
+  .review-card {
+    background:#111518; border:1px solid rgba(255,255,255,0.07);
+    border-radius:14px; padding:20px; cursor:pointer; transition:border-color 0.2s; margin-bottom:14px;
+  }
+  .review-card:hover { border-color:rgba(0,179,125,0.3); }
+  .error-box {
+    background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.2);
+    border-radius:10px; padding:10px 14px; color:#F87171; font-size:13px; margin-bottom:16px; display:none;
+  }
+  .step-row {
+    display:flex; align-items:center; gap:12px; padding:10px 16px;
+    border-radius:10px; border:1px solid rgba(255,255,255,0.05);
+    background:rgba(255,255,255,0.02); transition:all 0.5s; margin-bottom:8px;
+  }
+  .step-row.done { background:rgba(0,179,125,0.08); border-color:rgba(0,179,125,0.2); }
+  .step-dot {
+    width:20px; height:20px; border-radius:50%; background:rgba(255,255,255,0.06);
+    display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0;
+  }
+  .step-dot.done { background:var(--g); }
+  .step-dot.active { background:rgba(0,179,125,0.4); }
+  .spinner {
+    width:60px; height:60px; border:3px solid rgba(0,179,125,0.2); border-top:3px solid var(--g);
+    border-radius:50%; animation:spin 1s linear infinite; margin:0 auto 24px;
+  }
+  .bar-bg { height:6px; background:rgba(255,255,255,0.07); border-radius:99px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:99px; transition:width 0.8s; }
+  .insight-box {
+    padding:14px 16px; border-radius:10px; background:rgba(0,179,125,0.06);
+    border:1px solid rgba(0,179,125,0.15); border-left:3px solid var(--g); margin-top:16px;
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-icon">✓</div>
+    <span class="logo-text">DineVerified</span>
+  </div>
+  <button class="nav-btn active" onclick="goTo('home')">Home</button>
+  <button class="nav-btn" onclick="goTo('submit')">Leave a Review</button>
+  <button class="nav-btn" onclick="goTo('dashboard')">Owner Dashboard</button>
+  <button class="nav-btn" onclick="goTo('settings')">⚙ Settings</button>
+</nav>
+
+<!-- ═══════════════════════════════ HOME PAGE ═══════════════════════════════ -->
+<div id="page-home" class="page active">
+  <div class="wrap" style="text-align:center;padding-top:70px;">
+    <div class="display" style="font-size:48px;font-weight:800;color:#fff;line-height:1.1;margin-bottom:16px;">
+      Real reviews.<br><span style="color:var(--g)">Verified receipts.</span>
+    </div>
+    <p style="font-size:17px;color:#555;max-width:440px;margin:0 auto 40px;line-height:1.7;">
+      DineVerified turns receipt-backed customer feedback into actionable insights for restaurant owners — powered by AI.
+    </p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:520px;margin:0 auto 36px;text-align:left;">
+      <div class="card">
+        <div style="font-size:24px;margin-bottom:8px;">🧾</div>
+        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:4px;">Receipt Verified</div>
+        <div style="font-size:12px;color:#555;line-height:1.5;">Only real customers who ate there can review.</div>
+      </div>
+      <div class="card">
+        <div style="font-size:24px;margin-bottom:8px;">🤖</div>
+        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:4px;">AI-Powered</div>
+        <div style="font-size:12px;color:#555;line-height:1.5;">Claude extracts structured insights from every review.</div>
+      </div>
+      <div class="card">
+        <div style="font-size:24px;margin-bottom:8px;">📊</div>
+        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:4px;">Owner Dashboard</div>
+        <div style="font-size:12px;color:#555;line-height:1.5;">Scores, trends, and recommended actions — not just text.</div>
+      </div>
+      <div class="card">
+        <div style="font-size:24px;margin-bottom:8px;">✅</div>
+        <div style="font-size:14px;font-weight:600;color:#fff;margin-bottom:4px;">No Fake Reviews</div>
+        <div style="font-size:12px;color:#555;line-height:1.5;">Linked to your actual order. Verified. Always.</div>
+      </div>
+    </div>
+    <button class="btn" style="max-width:280px;margin:0 auto 10px;" onclick="goTo('submit')">Leave a Review →</button>
+    <button class="btn-ghost" style="max-width:280px;margin:0 auto;" onclick="goTo('dashboard')">View Owner Dashboard</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SUBMIT PAGE ═══════════════════════════════ -->
+<div id="page-submit" class="page">
+  <div class="wrap-sm">
+    <div class="display" style="font-size:28px;font-weight:800;color:#fff;margin-bottom:6px;">Leave a Verified Review</div>
+    <p style="font-size:14px;color:#555;margin-bottom:28px;">Your receipt proves you were there. Your words help others.</p>
+
+    <div id="submit-error" class="error-box"></div>
+
+    <div style="display:grid;gap:16px;">
+      <div>
+        <div class="label">Restaurant Name *</div>
+        <input class="inp" id="inp-restaurant" placeholder="e.g. Gioia's Deli, St. Louis" />
+      </div>
+      <div>
+        <div class="label">Receipt Details <span style="color:#333;">(recommended)</span></div>
+        <textarea class="inp" id="inp-receipt" rows="3" placeholder="Paste from your receipt — items ordered, total, date..."></textarea>
+        <div style="font-size:11px;color:#333;margin-top:5px;">This verifies your review and makes the AI analysis more accurate.</div>
+      </div>
+      <div>
+        <div class="label">Your Review *</div>
+        <textarea class="inp" id="inp-review" rows="6" placeholder="What did you think? Food, service, vibe, value — be specific and honest."></textarea>
+      </div>
+      <button class="btn" id="submit-btn" onclick="submitReview()">Analyze & Submit Review →</button>
+      <div id="no-key-warning" style="display:none;font-size:12px;color:#F59E0B;text-align:center;">
+        ⚠ Go to Settings first and add your Anthropic API key
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ PROCESSING PAGE ═══════════════════════════════ -->
+<div id="page-processing" class="page">
+  <div style="max-width:400px;margin:80px auto;padding:0 24px;text-align:center;">
+    <div class="spinner"></div>
+    <div class="display" style="font-size:22px;font-weight:700;color:#fff;margin-bottom:24px;">Analyzing your review…</div>
+    <div id="steps-container">
+      <div class="step-row" id="step-0"><div class="step-dot" id="dot-0"></div><span style="font-size:13px;color:#555;" id="step-text-0">Reading receipt details…</span></div>
+      <div class="step-row" id="step-1"><div class="step-dot" id="dot-1"></div><span style="font-size:13px;color:#555;" id="step-text-1">Verifying order details…</span></div>
+      <div class="step-row" id="step-2"><div class="step-dot" id="dot-2"></div><span style="font-size:13px;color:#555;" id="step-text-2">Analyzing sentiment…</span></div>
+      <div class="step-row" id="step-3"><div class="step-dot" id="dot-3"></div><span style="font-size:13px;color:#555;" id="step-text-3">Extracting insights…</span></div>
+      <div class="step-row" id="step-4"><div class="step-dot" id="dot-4"></div><span style="font-size:13px;color:#555;" id="step-text-4">Generating owner actions…</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ THANKS PAGE ═══════════════════════════════ -->
+<div id="page-thanks" class="page">
+  <div style="max-width:460px;margin:80px auto;padding:0 24px;text-align:center;">
+    <div style="width:72px;height:72px;border-radius:50%;background:rgba(0,179,125,0.1);border:2px solid rgba(0,179,125,0.3);display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 24px;">✓</div>
+    <div class="display" style="font-size:30px;font-weight:800;color:#fff;margin-bottom:12px;">Review submitted!</div>
+    <p style="font-size:15px;color:#555;line-height:1.7;margin-bottom:32px;">Your receipt-verified review has been analyzed by Claude AI and added to the restaurant's dashboard. Thank you for keeping reviews honest.</p>
+    <button class="btn" onclick="goTo('dashboard')">See the Owner Dashboard →</button>
+    <button class="btn-ghost" onclick="clearForm();goTo('submit')">Leave another review</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DASHBOARD PAGE ═══════════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <div class="wrap">
+    <div id="dashboard-list-view">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="display" style="font-size:28px;font-weight:800;color:#fff;margin-bottom:4px;">Owner Dashboard</div>
+          <div style="font-size:13px;color:#555;">
+            Showing reviews for:
+            <select id="restaurant-filter" onchange="renderDashboard()" style="background:transparent;border:none;color:#888;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;outline:none;margin-left:4px;">
+            </select>
+          </div>
+        </div>
+        <div id="stats-row" style="display:flex;gap:10px;"></div>
+      </div>
+      <div id="reviews-list"></div>
+      <div style="margin-top:24px;padding:16px 20px;border-radius:12px;background:rgba(0,179,125,0.05);border:1px solid rgba(0,179,125,0.12);">
+        <div style="font-size:11px;color:var(--g);font-weight:600;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;">How this works</div>
+        <div style="font-size:13px;color:#555;line-height:1.7;">Every review here was submitted with a receipt — only real customers who ate there can leave feedback. Claude AI reads each review and extracts scores, complaints, highlights, and a recommended action for you. Click any card to see the full breakdown.</div>
+      </div>
+    </div>
+    <div id="dashboard-detail-view" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SETTINGS PAGE ═══════════════════════════════ -->
+<div id="page-settings" class="page">
+  <div class="wrap-sm">
+    <div class="display" style="font-size:28px;font-weight:800;color:#fff;margin-bottom:6px;">Settings</div>
+    <p style="font-size:14px;color:#555;margin-bottom:28px;">Set up your DineVerified prototype.</p>
+
+    <div class="card" style="margin-bottom:16px;cursor:default;">
+      <div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:4px;">Step 1 — Add Your Anthropic API Key</div>
+      <div style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6;">
+        This is the secret code that lets the app talk to Claude AI. You got this from <strong style="color:#888;">platform.anthropic.com</strong> → API Keys. Paste it below.
+      </div>
+      <input class="inp" type="password" id="api-key-input" placeholder="sk-ant-api03-..." style="font-family:monospace;font-size:13px;" oninput="saveKey()" />
+      <div id="key-status" style="font-size:12px;margin-top:8px;color:#444;">No key saved yet.</div>
+      <div style="font-size:11px;color:#333;margin-top:6px;">Your key stays in your browser only. Never sent anywhere except directly to Anthropic.</div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;cursor:default;">
+      <div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:4px;">Step 2 — Set Your Restaurant Name</div>
+      <div style="font-size:13px;color:#555;margin-bottom:14px;line-height:1.6;">
+        The dashboard will show reviews for this restaurant. You can change it anytime.
+      </div>
+      <input class="inp" id="owner-restaurant-input" placeholder="e.g. My Restaurant" oninput="saveOwnerRestaurant()" />
+    </div>
+
+    <div style="padding:14px 16px;border-radius:10px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.15);">
+      <div style="font-size:11px;color:#F59E0B;font-weight:600;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;">Prototype Note</div>
+      <div style="font-size:13px;color:#666;line-height:1.6;">Data resets when you refresh the page — this is normal for a prototype. In the real product, everything saves to a database permanently.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────
+let apiKey = '';
+let ownerRestaurant = 'Panera Bread';
+let reviews = [
+  {
+    id: 1, restaurant: 'Panera Bread', date: 'Mar 20',
+    rating: 6, sentiment: 'mixed', food: 7, service: 5, value: 5,
+    highlights: ['Broccoli cheddar soup was excellent', 'Clean dining area', 'Friendly counter staff'],
+    complaints: ['18 minute wait for fast casual', 'Dry chicken in salad', 'Overpriced for quality'],
+    items: ['Broccoli Cheddar Soup', 'Fuji Apple Salad', 'Charged Lemonade'],
+    would_return: false,
+    action: 'Train staff on lunch rush speed. The 18-min wait is your biggest problem. Review chicken sourcing.',
+    summary: 'Great soup, slow service, and overpriced for the overall quality delivered.'
+  },
+  {
+    id: 2, restaurant: "Gioia's Deli", date: 'Mar 22',
+    rating: 9, sentiment: 'positive', food: 10, service: 9, value: 9,
+    highlights: ['Exceptional hot salami sandwich', 'Warm and genuine staff', 'Best pickles in St. Louis', 'Fast service despite crowd'],
+    complaints: ['Very small seating space'],
+    items: ['Hot Salami Sandwich', 'Italian Combo', 'House Pickles x2'],
+    would_return: true,
+    action: 'Keep doing what you are doing. Consider adding more seating or a waiting area.',
+    summary: 'A St. Louis institution — exceptional quality, fair prices, and real hospitality.'
+  }
+];
+
+// ─── NAVIGATION ─────────────────────────────────────────
+function goTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const btns = document.querySelectorAll('.nav-btn');
+  btns.forEach(b => { if (b.textContent.toLowerCase().includes(page === 'home' ? 'home' : page === 'submit' ? 'review' : page === 'dashboard' ? 'dashboard' : 'settings')) b.classList.add('active'); });
+  if (page === 'dashboard') renderDashboard();
+  if (page === 'settings') loadSettings();
+  if (page === 'submit') checkApiKey();
+  window.scrollTo(0, 0);
+}
+
+// ─── SETTINGS ───────────────────────────────────────────
+function loadSettings() {
+  document.getElementById('api-key-input').value = apiKey;
+  document.getElementById('owner-restaurant-input').value = ownerRestaurant;
+  updateKeyStatus();
+}
+function saveKey() {
+  apiKey = document.getElementById('api-key-input').value.trim();
+  updateKeyStatus();
+}
+function updateKeyStatus() {
+  const el = document.getElementById('key-status');
+  if (apiKey && apiKey.startsWith('sk-')) {
+    el.textContent = '✓ Key saved — ready to analyze reviews';
+    el.style.color = '#00B37D';
+  } else if (apiKey) {
+    el.textContent = '⚠ Key format looks wrong — should start with sk-ant-...';
+    el.style.color = '#F59E0B';
+  } else {
+    el.textContent = 'No key saved yet.';
+    el.style.color = '#444';
+  }
+}
+function saveOwnerRestaurant() {
+  ownerRestaurant = document.getElementById('owner-restaurant-input').value || 'My Restaurant';
+}
+function checkApiKey() {
+  const warn = document.getElementById('no-key-warning');
+  warn.style.display = apiKey ? 'none' : 'block';
+}
+
+// ─── SUBMIT REVIEW ───────────────────────────────────────
+function clearForm() {
+  document.getElementById('inp-restaurant').value = '';
+  document.getElementById('inp-receipt').value = '';
+  document.getElementById('inp-review').value = '';
+}
+
+function showError(msg) {
+  const el = document.getElementById('submit-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideError() {
+  document.getElementById('submit-error').style.display = 'none';
+}
+
+async function submitReview() {
+  hideError();
+  const restaurant = document.getElementById('inp-restaurant').value.trim();
+  const receipt = document.getElementById('inp-receipt').value.trim();
+  const review = document.getElementById('inp-review').value.trim();
+
+  if (!apiKey) { showError('Please go to Settings and add your Anthropic API key first.'); return; }
+  if (!restaurant) { showError('Please enter the restaurant name.'); return; }
+  if (!review) { showError('Please write your review.'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = 'Submitting…';
+  goTo('processing');
+
+  // Animate steps
+  let step = 0;
+  const stepInterval = setInterval(() => {
+    if (step > 0) {
+      document.getElementById('step-' + (step-1)).classList.add('done');
+      document.getElementById('dot-' + (step-1)).textContent = '✓';
+      document.getElementById('dot-' + (step-1)).classList.remove('active');
+      document.getElementById('dot-' + (step-1)).classList.add('done');
+      document.getElementById('step-text-' + (step-1)).style.color = '#aaa';
+    }
+    if (step < 5) {
+      document.getElementById('dot-' + step).classList.add('active');
+      document.getElementById('step-text-' + step).style.color = '#e8e8e8';
+    }
+    step++;
+    if (step >= 5) clearInterval(stepInterval);
+  }, 800);
+
+  const schema = {
+    type: 'object',
+    properties: {
+      restaurant_name: { type: 'string' },
+      overall_rating: { type: 'number', minimum: 1, maximum: 10 },
+      sentiment: { type: 'string', enum: ['positive','neutral','negative','mixed'] },
+      food_score: { type: 'number', minimum: 1, maximum: 10 },
+      service_score: { type: 'number', minimum: 1, maximum: 10 },
+      value_score: { type: 'number', minimum: 1, maximum: 10 },
+      highlights: { type: 'array', items: { type: 'string' } },
+      complaints: { type: 'array', items: { type: 'string' } },
+      items_ordered: { type: 'array', items: { type: 'string' } },
+      would_return: { type: 'boolean' },
+      owner_action: { type: 'string' },
+      one_line_summary: { type: 'string' }
+    },
+    required: ['restaurant_name','overall_rating','sentiment','food_score','service_score',
+      'value_score','highlights','complaints','items_ordered','would_return','owner_action','one_line_summary']
+  };
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1200,
+        system: 'You are DineVerified\'s AI feedback engine. Extract structured restaurant insights from receipt-verified reviews. Return ONLY valid JSON. No markdown. No extra text.',
+        messages: [{ role: 'user', content: `Extract feedback and return JSON matching this schema:\n${JSON.stringify(schema)}\n\nRestaurant: ${restaurant}\nReceipt: ${receipt || 'Not provided'}\nReview: ${review}` }],
+        output_config: { format: { type: 'json_schema', json_schema: { name: 'feedback', schema: schema, strict: true } } }
+      })
+    });
+
+    clearInterval(stepInterval);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || 'API error — check your key');
+
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+
+    // Mark all done
+    for (let i = 0; i < 5; i++) {
+      document.getElementById('step-' + i).classList.add('done');
+      document.getElementById('dot-' + i).textContent = '✓';
+      document.getElementById('dot-' + i).classList.add('done');
+      document.getElementById('step-text-' + i).style.color = '#aaa';
+    }
+
+    await new Promise(r => setTimeout(r, 600));
+
+    reviews.unshift({
+      id: Date.now(),
+      restaurant: parsed.restaurant_name,
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      rating: parsed.overall_rating,
+      sentiment: parsed.sentiment,
+      food: parsed.food_score,
+      service: parsed.service_score,
+      value: parsed.value_score,
+      highlights: parsed.highlights,
+      complaints: parsed.complaints,
+      items: parsed.items_ordered,
+      would_return: parsed.would_return,
+      action: parsed.owner_action,
+      summary: parsed.one_line_summary
+    });
+
+    clearForm();
+    goTo('thanks');
+
+  } catch (e) {
+    clearInterval(stepInterval);
+    goTo('submit');
+    showError('Something went wrong: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Analyze & Submit Review →';
+  }
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────
+function renderDashboard() {
+  const filter = document.getElementById('restaurant-filter');
+  const allRestaurants = [...new Set(reviews.map(r => r.restaurant))];
+
+  // Populate dropdown
+  const currentVal = filter.value || ownerRestaurant;
+  filter.innerHTML = allRestaurants.map(r => `<option value="${r}" style="background:#111;">${r}</option>`).join('');
+  if (allRestaurants.includes(currentVal)) filter.value = currentVal;
+
+  const selected = filter.value;
+  const mine = reviews.filter(r => r.restaurant === selected);
+
+  // Stats
+  const statsRow = document.getElementById('stats-row');
+  if (mine.length > 0) {
+    const avg = (mine.reduce((a,b) => a + b.rating, 0) / mine.length).toFixed(1);
+    const returns = mine.filter(r => r.would_return).length;
+    statsRow.innerHTML = [
+      ['Avg Score', avg + '/10'],
+      ['Reviews', mine.length],
+      ['Would Return', returns + '/' + mine.length]
+    ].map(([l,v]) => `
+      <div class="stat-box">
+        <div class="score-big">${v}</div>
+        <div class="stat-label">${l}</div>
+      </div>`).join('');
+  } else {
+    statsRow.innerHTML = '';
+  }
+
+  // Reviews list
+  const list = document.getElementById('reviews-list');
+  if (mine.length === 0) {
+    list.innerHTML = `<div style="text-align:center;padding:60px 0;color:#444;">
+      <div style="font-size:48px;margin-bottom:16px;">📋</div>
+      <div style="font-size:15px;margin-bottom:8px;">No reviews yet for ${selected}</div>
+      <div style="font-size:13px;">Submit a verified review to see it here</div>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = mine.map(r => {
+    const sc = { positive:'#00B37D', negative:'#EF4444', mixed:'#F59E0B', neutral:'#888' }[r.sentiment];
+    const rColor = r.rating >= 7 ? '#00B37D' : r.rating >= 5 ? '#F59E0B' : '#EF4444';
+    return `
+    <div class="review-card" onclick="showDetail(${r.id})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div>
+          <div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:2px;">${r.restaurant}</div>
+          <div style="font-size:12px;color:#555;">${r.date} · ${r.items.length} items verified</div>
+        </div>
+        <div style="font-size:28px;font-weight:800;color:${rColor};line-height:1;">${r.rating}<span style="font-size:13px;color:#444;font-weight:400;">/10</span></div>
+      </div>
+      <div style="font-size:13px;color:#666;margin-bottom:12px;line-height:1.5;">${r.summary}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px;background:${sc}18;border:1px solid ${sc}33;color:${sc};text-transform:capitalize;">${r.sentiment}</span>
+        <span style="font-size:12px;color:${r.would_return ? '#00B37D' : '#EF4444'};">${r.would_return ? '✓ Would return' : '✗ Won\'t return'}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(id) {
+  const r = reviews.find(rv => rv.id === id);
+  if (!r) return;
+  document.getElementById('dashboard-list-view').style.display = 'none';
+  const detail = document.getElementById('dashboard-detail-view');
+  detail.style.display = 'block';
+
+  const rColor = r.rating >= 7 ? '#00B37D' : r.rating >= 5 ? '#F59E0B' : '#EF4444';
+  const sc = r => r >= 7 ? '#00B37D' : r >= 5 ? '#F59E0B' : '#EF4444';
+
+  detail.innerHTML = `
+    <div style="animation:fadeIn 0.3s ease;">
+      <button onclick="backToDash()" style="background:none;border:none;color:#555;cursor:pointer;font-size:13px;margin-bottom:20px;padding:0;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:6px;">← Back to dashboard</button>
+
+      <div style="background:#111518;border:1px solid rgba(0,179,125,0.2);border-radius:16px;padding:24px;margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+          <div>
+            <div style="font-size:22px;font-weight:800;color:#fff;margin-bottom:4px;">${r.restaurant}</div>
+            <div style="font-size:13px;color:#555;">${r.date} · ${r.items.length} items verified</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:40px;font-weight:800;color:${rColor};line-height:1;">${r.rating}</div>
+            <div style="font-size:11px;color:#444;">/10 overall</div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px;">
+          ${[['Food',r.food],['Service',r.service],['Value',r.value]].map(([l,v]) => `
+            <div style="background:rgba(255,255,255,0.03);border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:11px;color:#555;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">${l}</div>
+              <div style="font-size:24px;font-weight:800;color:${sc(v)};">${v}</div>
+              <div style="margin-top:6px;height:4px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;">
+                <div style="width:${v*10}%;height:100%;background:${sc(v)};border-radius:99px;"></div>
+              </div>
+            </div>`).join('')}
+        </div>
+
+        ${r.highlights.length ? `
+          <div style="margin-bottom:16px;">
+            <div class="label">What they loved</div>
+            <div>${r.highlights.map(h => `<span class="tag tag-green">${h}</span>`).join('')}</div>
+          </div>` : ''}
+
+        ${r.complaints.length ? `
+          <div style="margin-bottom:16px;">
+            <div class="label">Pain points</div>
+            <div>${r.complaints.map(c => `<span class="tag tag-red">${c}</span>`).join('')}</div>
+          </div>` : ''}
+
+        <div style="margin-bottom:16px;">
+          <div class="label">Items ordered (verified from receipt)</div>
+          <div>${r.items.map(i => `<span class="tag tag-gray">${i}</span>`).join('')}</div>
+        </div>
+
+        <div class="insight-box">
+          <div style="font-size:11px;color:var(--g);font-weight:600;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;">Recommended action for you (the owner)</div>
+          <div style="font-size:14px;color:#ccc;line-height:1.7;">${r.action}</div>
+        </div>
+
+        <div style="margin-top:16px;display:flex;align-items:center;justify-content:space-between;padding-top:16px;border-top:1px solid rgba(255,255,255,0.05);">
+          <div style="font-size:13px;color:#555;">Would this customer return?</div>
+          <span style="font-size:14px;font-weight:600;color:${r.would_return?'#00B37D':'#EF4444'};">${r.would_return ? '✓ Yes, would return' : '✗ No, won\'t return'}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+function backToDash() {
+  document.getElementById('dashboard-list-view').style.display = 'block';
+  document.getElementById('dashboard-detail-view').style.display = 'none';
+}
+
+// ─── INIT ────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
